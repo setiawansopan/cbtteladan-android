@@ -2,13 +2,14 @@
 
 Android exam client for CBT Teladan (server: `setiawansopan/cbtteladan`, desktop
 client: `setiawansopan/cbtteladan-frontend`). Single-activity Kotlin app, a
-locked-down WebView pointed at `BuildConfig.EXAM_URL`. No AndroidX besides
-`androidx.webkit`; `MainActivity` extends the framework `Activity`.
+locked-down WebView pointed at `BuildConfig.EXAM_URL`. `MainActivity` extends the framework
+`Activity`. AndroidX is limited to `androidx.webkit` plus what ML Kit (face detection, 5.1.0)
+brings in transitively.
 
 ## Commands
 
 ```bash
-./gradlew testDebugUnitTest   # JVM unit tests (signature test vector)
+./gradlew testDebugUnitTest   # JVM unit tests (signature test vector, camera rules, exit key, paths)
 ./gradlew assembleDebug       # debug APK, never contains the signing key
 CBT_APP_SECRET=... CBT_KEYSTORE_FILE=... CBT_KEYSTORE_PASSWORD=... \
 CBT_KEY_ALIAS=... CBT_KEY_PASSWORD=... ./gradlew assembleRelease
@@ -66,3 +67,25 @@ display rotation (as in Google's Camera2Basic) and centre-crops; tapping the box
   which makes the web app's `visibilitychange` handler log a violation.
 - `FLAG_SECURE`, `setHideOverlayWindows`, network security config (HTTPS only,
   system CAs only), navigation limited to the exam origin, copy/paste blocked.
+
+## Camera findings (5.1.0)
+
+`CameraMonitor` samples 2-3 small frames from `SelfPreview.captureFrame()` (TextureView bitmap) every
+1-5 minutes (random), `FaceAnalyzer` (ML Kit, bundled model, no network) turns them into `FrameResult`s
+and `CameraAnalysis.decide` requires >=2 agreeing frames before reporting one finding via
+`POST /siswa/exams/{id}/violation` (`cam_sleep`, `cam_not_focused`, `cam_multiple_faces`,
+`cam_no_face`; the server logs them without counting toward the violation limit). **Images are never
+stored or sent.** `CameraAnalysis` mirrors the desktop `camera-analysis.js` (same thresholds idea, delay,
+frame-count adaptation). Eye/yaw thresholds (`EYE_CLOSED_PROBABILITY`, `TURN_DEGREES`) were not tuned on
+real devices; adjust with classroom data. `FaceAnalyzer` retries the other 3 rotations when no face is
+found and remembers the one that worked, because the TextureView bitmap orientation is not guaranteed
+upright on every device (otherwise a rotated frame would be reported as "no face").
+
+## Exit key (5.1.0)
+
+`confirmExit()` -> `ExitKeyDialog`: `GET /siswa/exit-key/required` then `POST /siswa/exit-key/verify` through
+`ExamApi` (same session cookie, XSRF header and `X-CBT-*` identity as the WebView). 401/403/419 = not
+logged in / not a student -> exit allowed; network or server errors block the exit and offer "Coba lagi";
+429 locks the input with a countdown. `ExitKeyApi` (pure, JVM-tested) maps responses; the key is
+verified by the server and never stored. It deters leaving early; it cannot stop the OS from killing
+the app.

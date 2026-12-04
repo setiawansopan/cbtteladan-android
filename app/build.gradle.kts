@@ -8,7 +8,7 @@ plugins {
 
 // Versi aplikasi. Server menolak versi di bawah "Versi minimum" di halaman
 // Admin > Akses Siswa, jadi naikkan versi ini setiap rilis.
-val appVersionName = "5.0.2"
+val appVersionName = "5.1.0"
 val appVersionCode = appVersionName.split(".").map(String::toInt)
     .let { (major, minor, patch) -> major * 10000 + minor * 100 + patch }
 
@@ -92,5 +92,8 @@ android {
 
 dependencies {
     implementation("androidx.webkit:webkit:1.12.1")
+    // Deteksi wajah di perangkat untuk pemantauan kamera (model sudah ada di dalam aplikasi,
+    // tanpa mengunduh model dan tanpa mengirim gambar).
+    implementation("com.google.mlkit:face-detection:16.1.7")
     testImplementation("junit:junit:4.13.2")
 }

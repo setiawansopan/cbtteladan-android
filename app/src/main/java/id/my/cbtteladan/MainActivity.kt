@@ -100,6 +100,15 @@ class MainActivity : Activity() {
     private var dragMoved = false
 
     private val handler = Handler(Looper.getMainLooper())
+
+    // Klien server untuk kunci keluar dan laporan temuan kamera
+    private val examApi = ExamApi()
+
+    // Deteksi aktivitas peserta lewat kamera, sepenuhnya di perangkat
+    private val faceAnalyzerLazy = lazy { FaceAnalyzer() }
+    private val faceAnalyzer by faceAnalyzerLazy
+    private lateinit var cameraMonitor: CameraMonitor
+    private var selfPreviewActive = false
     private val timeFormat = SimpleDateFormat("HH:mm", Locale("id", "ID"))
     private val dateFormat = SimpleDateFormat("d MMM", Locale("id", "ID"))
 
@@ -167,6 +176,7 @@ class MainActivity : Activity() {
 
         setupWebView()
         setupSelfPreview()
+        setupCameraMonitor()
         runPrecheck()
         requestCameraIfNeeded()
     }
@@ -197,6 +207,7 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         stopSelfPreview()
+        if (faceAnalyzerLazy.isInitialized()) faceAnalyzer.close()
         handler.removeCallbacksAndMessages(null)
         webView.destroy()
         super.onDestroy()
@@ -277,6 +288,29 @@ class MainActivity : Activity() {
         }
     }
 
+    /**
+     * Pemantau kamera memakai gambar preview yang sama. Hanya berjalan di halaman mengerjakan
+     * ujian, saat preview aktif dan tidak tertutup panel peringatan. Temuan dilaporkan sebagai
+     * jenis pelanggaran (tanpa gambar) dan hanya dicatat untuk ditinjau guru.
+     */
+    private fun setupCameraMonitor() {
+        cameraMonitor = CameraMonitor(
+            handler = handler,
+            captureFrame = { selfPreview.captureFrame() },
+            currentExamId = { ExamPaths.examIdFromTakeUrl(currentUrl) },
+            canSample = {
+                selfPreviewActive &&
+                    examContainer.visibility == View.VISIBLE &&
+                    camBox.visibility == View.VISIBLE &&
+                    !overlayShown
+            },
+            analyzer = { faceAnalyzer },
+            report = { examId, type ->
+                examApi.postJson("/siswa/exams/$examId/violation", "{\"type\":\"$type\",\"duration\":0}") {}
+            },
+        )
+    }
+
     private fun requestCameraIfNeeded() {
         updateCameraRow()
         if (selfPreview.hasFrontCamera() && !selfPreview.hasPermission()) {
@@ -312,6 +346,8 @@ class MainActivity : Activity() {
     }
 
     private fun onSelfPreviewActive(active: Boolean) {
+        selfPreviewActive = active
+        if (active) cameraMonitor.start() else cameraMonitor.stop()
         if (active) {
             if (camPulse == null) {
                 camPulse = ObjectAnimator.ofFloat(findViewById<View>(R.id.camDot), View.ALPHA, 1f, 0.25f).apply {
@@ -416,7 +452,10 @@ class MainActivity : Activity() {
             .setTitle(R.string.exit_title)
             .setMessage(R.string.exit_message)
             .setNegativeButton(R.string.cancel, null)
-            .setPositiveButton(R.string.exit_confirm) { _, _ -> exitApp() }
+            .setPositiveButton(R.string.exit_confirm) { _, _ ->
+                // Bila ujian mewajibkannya, siswa harus memasukkan kunci keluar dari pengawas
+                ExitKeyDialog(this, examApi) { exitApp() }.begin()
+            }
             .show()
     }
 

@@ -4,6 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.Matrix
 import android.graphics.SurfaceTexture
 import android.hardware.camera2.CameraAccessException
@@ -226,6 +227,17 @@ class SelfPreview(
     /** Putaran tambahan 90 derajat pilihan siswa (0-3), cadangan bila gambar masih miring di suatu tablet. */
     @Volatile
     var extraTurns = 0
+
+    /**
+     * Satu gambar kecil dari preview untuk analisis di perangkat (thread utama). Gambar hanya
+     * diproses di memori oleh pemanggil lalu dibuang; tidak disimpan dan tidak dikirim.
+     */
+    fun captureFrame(maxWidth: Int = 320): Bitmap? {
+        if (!textureView.isAvailable || textureView.width <= 0 || textureView.height <= 0) return null
+        val width = minOf(maxWidth, textureView.width)
+        val height = (width.toLong() * textureView.height / textureView.width).toInt().coerceAtLeast(1)
+        return textureView.getBitmap(width, height)
+    }
 
     /** Hitung ulang setelah layar diputar. */
     fun refresh() {
