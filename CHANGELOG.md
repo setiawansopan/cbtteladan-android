@@ -1,5 +1,24 @@
 # Changelog
 
+## 5.1.0
+
+- **Deteksi aktivitas peserta lewat kamera, sepenuhnya di perangkat.** Tiap 1–5 menit (acak),
+  2–3 gambar kecil dari preview kamera depan dianalisis di perangkat (ML Kit, model sudah ada di
+  dalam aplikasi) lalu langsung dibuang. Hanya bila gambar berturut-turut sepakat, satu temuan
+  dilaporkan ke guru: **tampak tertidur**, **tidak fokus ke layar**, **lebih dari satu wajah**, atau
+  **wajah tidak terdeteksi**. Tidak ada gambar yang disimpan atau dikirim; temuan hanya dicatat untuk
+  ditinjau guru dan tidak menghitung ke batas pelanggaran. Perangkat lambat otomatis memakai 2 gambar
+  atau menonaktifkan deteksi. Bila gambar preview miring di perangkat tertentu, aplikasi mencoba rotasi
+  lain agar tidak salah membaca "wajah tidak ada". Tanpa kamera atau izin, ujian tetap berjalan.
+  Halaman pengecekan menampilkan pemberitahuan yang menjelaskan hal ini kepada siswa.
+- **Kunci keluar.** Bila ujian mewajibkannya (diatur guru atau admin), siswa harus memasukkan kunci dari
+  pengawas untuk menutup aplikasi lewat tombol Keluar, baik dari bilah bawah maupun panel peringatan.
+  Kunci diperiksa di server; lima kali salah mengunci sementara 60 detik dan setiap percobaan salah
+  tercatat untuk guru. Tanpa koneksi aplikasi tidak bisa ditutup sampai terhubung lagi. Tanpa ujian yang
+  mewajibkan kunci, keluar seperti biasa. **Butuh server dengan fitur kunci keluar.**
+- Pustaka baru: ML Kit Face Detection (menambah ukuran aplikasi beberapa MB). Sematkan layar tetap
+  seperti sebelumnya.
+
 ## 5.0.3
 
 - Pemberitahuan versi baru: halaman pengecekan perangkat menampilkan kartu "Versi baru tersedia"
