@@ -15,6 +15,7 @@ import android.graphics.Bitmap
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.net.Uri
+import android.provider.Settings
 import android.os.BatteryManager
 import android.os.Build
 import android.os.Bundle
@@ -45,6 +46,7 @@ import android.webkit.WebViewClient
 import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
+import android.widget.ProgressBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.webkit.WebViewCompat
@@ -296,21 +298,100 @@ class MainActivity : Activity() {
         } else {
             getString(R.string.update_message_available, latest ?: "", ExamClient.version)
         }
-        findViewById<Button>(R.id.updateButton).apply {
-            visibility = if (UpdateCheck.isSafeUrl(url)) View.VISIBLE else View.GONE
-            setOnClickListener {
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                } catch (e: ActivityNotFoundException) {
-                    // Tidak ada aplikasi peramban
-                }
+        val canSelfInstall = SelfUpdate.canInstall(ExamClient.version, latest)
+        val safeUrl = UpdateCheck.isSafeUrl(url)
+        val openBrowser = {
+            try {
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            } catch (e: ActivityNotFoundException) {
+                // Tidak ada aplikasi peramban
             }
         }
+        findViewById<Button>(R.id.updateButton).apply {
+            visibility = if (canSelfInstall || safeUrl) View.VISIBLE else View.GONE
+            if (!canSelfInstall) text = getString(R.string.update_download_browser)
+            setOnClickListener {
+                if (canSelfInstall) startSelfUpdate(latest!!, safeUrl) else openBrowser()
+            }
+        }
+        findViewById<Button>(R.id.updateManual).setOnClickListener { openBrowser() }
 
         // Selama ujian cukup penanda kecil di bilah bawah
         findViewById<TextView>(R.id.barVersion).apply {
             text = getString(R.string.bar_version_update, ExamClient.version)
             setTextColor(getColor(R.color.bar_update))
+        }
+    }
+
+    private var updating = false
+
+    /** "Unduh & Pasang": unduh APK di dalam aplikasi, lalu serahkan ke pemasang sistem. */
+    private fun startSelfUpdate(version: String, canFallback: Boolean) {
+        if (updating) return
+        val message = findViewById<TextView>(R.id.updateMessage)
+        if (Build.VERSION.SDK_INT >= 26 && !packageManager.canRequestPackageInstalls()) {
+            message.setText(R.string.update_need_permission)
+            try {
+                startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")),
+                )
+            } catch (e: ActivityNotFoundException) {
+                // Pengaturan tidak tersedia: siswa bisa memakai unduhan manual
+                if (canFallback) findViewById<Button>(R.id.updateManual).visibility = View.VISIBLE
+            }
+            return
+        }
+
+        updating = true
+        val button = findViewById<Button>(R.id.updateButton)
+        val progress = findViewById<ProgressBar>(R.id.updateProgress)
+        button.isEnabled = false
+        findViewById<Button>(R.id.updateManual).visibility = View.GONE
+        progress.progress = 0
+        progress.visibility = View.VISIBLE
+        message.text = getString(R.string.update_downloading, 0)
+
+        val fail = { code: String ->
+            updating = false
+            progress.visibility = View.GONE
+            button.isEnabled = true
+            button.setText(R.string.update_retry)
+            message.setText(
+                if (code == "checksum-mismatch") R.string.update_error_checksum else R.string.update_error_generic,
+            )
+            if (canFallback) findViewById<Button>(R.id.updateManual).visibility = View.VISIBLE
+        }
+
+        val installer = ApkInstaller(this)
+        thread(name = "cbt-self-update") {
+            try {
+                val file = installer.download(version) { percent ->
+                    runOnUiThread {
+                        progress.progress = percent
+                        message.text = getString(R.string.update_downloading, percent)
+                    }
+                }
+                runOnUiThread {
+                    if (isFinishing || isDestroyed) return@runOnUiThread
+                    message.setText(R.string.update_confirm)
+                    progress.visibility = View.GONE
+                    installer.install(
+                        file,
+                        onNeedConfirm = { confirm ->
+                            try {
+                                startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                            } catch (e: ActivityNotFoundException) {
+                                fail("install-failed")
+                            }
+                        },
+                        onFailure = { fail(it) },
+                    )
+                }
+            } catch (e: ApkInstaller.UpdateException) {
+                runOnUiThread { fail(e.code) }
+            } catch (e: Exception) {
+                runOnUiThread { fail("download-failed") }
+            }
         }
     }
 

@@ -71,7 +71,15 @@
     <string name="update_title_required">Perbarui aplikasi dulu</string>
     <string name="update_message_available">Versi %1$s sudah tersedia (kamu memakai %2$s). Sebaiknya perbarui sebelum ujian.</string>
     <string name="update_message_required">Versi %1$s sudah tidak didukung server ujian. Perbarui ke versi terbaru sebelum masuk ujian.</string>
-    <string name="update_download">Unduh versi baru</string>
+    <string name="update_download">Unduh &amp; Pasang</string>
+    <string name="update_download_browser">Unduh lewat browser</string>
+    <string name="update_manual">Unduh manual lewat browser</string>
+    <string name="update_retry">Coba lagi</string>
+    <string name="update_downloading">Mengunduh… %1$d%%</string>
+    <string name="update_confirm">Konfirmasi pemasangan di layar yang muncul. Setelah selesai, buka kembali CBT Teladan.</string>
+    <string name="update_need_permission">Izinkan CBT Teladan memasang aplikasi pada layar berikutnya, lalu kembali ke sini dan tekan tombol lagi.</string>
+    <string name="update_error_checksum">Berkas unduhan tidak lolos pemeriksaan keamanan, jadi tidak dipasang.</string>
+    <string name="update_error_generic">Unduhan atau pemasangan gagal. Periksa koneksi internet lalu coba lagi.</string>
     <string name="bar_wifi">Wi-Fi</string>
     <string name="bar_cell">Data</string>
     <string name="bar_online">Online</string>

@@ -55,7 +55,11 @@ At start the app fetches `<EXAM_URL>/app-update` (public JSON: `android.latest`/
 `minimum`, set by the admin in Aplikasi Siswa). `UpdateCheck.status` (JVM-tested) decides
 NONE / AVAILABLE / REQUIRED; the precheck shows a card with a download button (https links only,
 opened in the browser before screen pinning) and the exam bar shows a small marker. Failures are
-silent. The app never installs updates itself.
+silent. "Unduh & Pasang" (5.2.0): `ApkInstaller` downloads `CBT-Teladan-<version>.apk` from the hard-coded
+GitHub release (`SelfUpdate`: https + host allowlist re-checked on every redirect), verifies SHA-256 against the
+release's `SHA256SUMS.txt` (written by the workflow), then installs via `PackageInstaller` (system confirmation;
+same signing key required; needs "install unknown apps" permission, requested via settings). The version comes
+from the server's `android.latest` and must be strictly newer. Keep release asset names in sync with `SelfUpdate.assetName`.
 
 ## Self-view camera
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## 5.2.0
+
+- **"Unduh & Pasang" langsung di aplikasi.** Tombol pembaruan tidak lagi membuka browser (yang membuat aplikasi tersembunyi). APK diunduh di dalam aplikasi dengan bar kemajuan dari rilis resmi GitHub, diperiksa SHA-256-nya terhadap `SHA256SUMS.txt` rilis yang sama, lalu diserahkan ke pemasang sistem. Android tetap meminta siswa menyetujui pemasangan dan hanya menerima APK bertanda tangan sama; setelah selesai aplikasi perlu dibuka kembali. Pertama kali, siswa diminta mengizinkan CBT Teladan memasang aplikasi (pengaturan sistem). Bila gagal atau checksum tidak cocok, tidak ada yang dipasang; tersedia **Coba lagi** dan **Unduh manual lewat browser**.
+- Hanya versi dari server ujian yang lebih baru dari yang terpasang dan hanya alamat `github.com` lewat https (termasuk alihan) yang diterima.
+- Teknis: berkas baru `SelfUpdate.kt` (aturan murni, diuji) dan `ApkInstaller.kt`; izin `REQUEST_INSTALL_PACKAGES`; workflow rilis mengunggah `SHA256SUMS.txt`. Versi 5.1.0 dan lebih lama tetap harus diperbarui manual satu kali.
+
 ## 5.1.0
 
 - **Deteksi aktivitas peserta lewat kamera, sepenuhnya di perangkat.** Tiap 1–5 menit (acak),
