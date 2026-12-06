@@ -82,10 +82,15 @@ jobs:
         run: |
           ./gradlew --no-daemon assembleRelease
           cp app/build/outputs/apk/release/app-release.apk "CBT-Teladan-${GITHUB_REF_NAME#v}.apk"
+          # Dipakai tombol "Unduh & Pasang" di aplikasi untuk memeriksa unduhan
+          sha256sum "CBT-Teladan-${GITHUB_REF_NAME#v}.apk" > SHA256SUMS.txt
+          cat SHA256SUMS.txt
 
       - name: Terbitkan rilis
         if: env.IS_RELEASE == 'true'
         uses: softprops/action-gh-release@v2
         with:
-          files: CBT-Teladan-*.apk
+          files: |
+            CBT-Teladan-*.apk
+            SHA256SUMS.txt
           prerelease: ${{ contains(github.ref_name, '-') }}
