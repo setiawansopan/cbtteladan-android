@@ -8,9 +8,6 @@ import android.content.IntentFilter
 import android.content.pm.PackageInstaller
 import android.os.Build
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
-import java.security.MessageDigest
 
 /**
  * Unduh APK dari rilis GitHub di dalam aplikasi, periksa SHA-256 terhadap
@@ -21,89 +18,13 @@ class ApkInstaller(private val context: Context) {
 
     class UpdateException(val code: String, message: String? = null) : Exception(message ?: code)
 
-    private val maxApkBytes = 200L * 1024 * 1024
-    private val maxRedirects = 5
-
     /** Blocking: panggil dari thread latar. Mengembalikan APK yang sudah terverifikasi. */
     fun download(version: String, onProgress: (Int) -> Unit): File {
-        val name = SelfUpdate.assetName(version) ?: throw UpdateException("bad-version")
-
-        val sums = SelfUpdate.parseSums(
-            String(open(SelfUpdate.sumsUrl(version)) { it.readBytes(64 * 1024) }, Charsets.UTF_8),
-        )
-        val expected = sums[name] ?: throw UpdateException("not-in-sums")
-
-        val dir = File(context.cacheDir, "updates").apply { mkdirs() }
-        dir.listFiles()?.forEach { it.delete() }
-        val file = File(dir, name)
-        val digest = MessageDigest.getInstance("SHA-256")
         try {
-            open(SelfUpdate.assetUrl(version, name)) { conn ->
-                val total = conn.contentLengthLong
-                if (total > maxApkBytes) throw UpdateException("too-large")
-                var received = 0L
-                var lastPercent = -1
-                file.outputStream().use { out ->
-                    conn.inputStream.use { input ->
-                        val buffer = ByteArray(64 * 1024)
-                        while (true) {
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            received += n
-                            if (received > maxApkBytes) throw UpdateException("too-large")
-                            digest.update(buffer, 0, n)
-                            out.write(buffer, 0, n)
-                            if (total > 0) {
-                                val percent = (received * 100 / total).toInt().coerceIn(0, 100)
-                                if (percent != lastPercent) {
-                                    lastPercent = percent
-                                    onProgress(percent)
-                                }
-                            }
-                        }
-                    }
-                }
-                if (total > 0 && received != total) throw UpdateException("download-failed", "Unduhan tidak lengkap")
-            }
-            val actual = digest.digest().joinToString("") { "%02x".format(it) }
-            if (actual != expected) throw UpdateException("checksum-mismatch")
-            return file
-        } catch (e: Exception) {
-            file.delete()
-            throw if (e is UpdateException) e else UpdateException("download-failed", e.message)
+            return ReleaseDownloader().download(version, File(context.cacheDir, "updates"), onProgress)
+        } catch (e: ReleaseDownloader.DownloadException) {
+            throw UpdateException(e.code, e.message)
         }
-    }
-
-    /** Buka koneksi ke alamat tepercaya; setiap alihan diperiksa ulang. */
-    private fun <T> open(url: String, block: (HttpURLConnection) -> T): T {
-        var current = url
-        repeat(maxRedirects + 1) {
-            if (!SelfUpdate.isTrustedUrl(current)) throw UpdateException("untrusted")
-            val conn = URL(current).openConnection() as HttpURLConnection
-            conn.instanceFollowRedirects = false
-            conn.connectTimeout = 15000
-            conn.readTimeout = 30000
-            try {
-                val status = conn.responseCode
-                if (status in 300..399) {
-                    val location = conn.getHeaderField("Location")
-                        ?: throw UpdateException("download-failed", "Alihan tanpa tujuan")
-                    current = URL(URL(current), location).toString()
-                    return@repeat
-                }
-                if (status != 200) throw UpdateException("download-failed", "HTTP $status")
-                return block(conn)
-            } finally {
-                conn.disconnect()
-            }
-        }
-        throw UpdateException("download-failed", "Terlalu banyak alihan")
-    }
-
-    private fun HttpURLConnection.readBytes(limit: Int): ByteArray {
-        val bytes = inputStream.use { it.readBytes() }
-        if (bytes.size > limit) throw UpdateException("sums-failed")
-        return bytes
     }
 
     /**

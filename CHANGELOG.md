@@ -1,5 +1,9 @@
 # Changelog
 
+## 5.2.2
+
+- Logika unduhan "Unduh & Pasang" dipisah ke `ReleaseDownloader` (murni JVM) dan kini diuji otomatis: alihan seperti GitHub, checksum salah, berkas tak tercantum, alihan ke host asing. Dicoba juga terhadap rilis GitHub sungguhan (APK 5.2.1 terunduh dan checksum cocok). Perilaku tidak berubah; tahap pemasangan lewat PackageInstaller tetap belum diuji di perangkat.
+
 ## 5.2.1
 
 - Kotak penjelasan kamera di halaman pengecekan dihapus (disosialisasikan panitia secara langsung).
