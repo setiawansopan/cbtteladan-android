@@ -449,15 +449,6 @@
                 android:textSize="13sp" />
 
             <TextView
-                android:id="@+id/camNotice"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:text="@string/cam_notice"
-                android:textColor="@color/text_muted"
-                android:textSize="12sp" />
-
-            <TextView
                 android:id="@+id/pinHint"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

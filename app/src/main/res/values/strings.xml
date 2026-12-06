@@ -88,7 +88,6 @@
     <string name="exit_title">Keluar dari aplikasi ujian?</string>
     <string name="exit_message">Pastikan jawaban sudah tersimpan. Keluar saat ujian berlangsung dapat dicatat sebagai pelanggaran.</string>
     <string name="exit_confirm">Ya, keluar</string>
-    <string name="cam_notice">Kamera dipakai untuk memeriksa apakah wajah Anda terlihat, apakah Anda tertidur atau tidak menghadap layar, dan apakah ada lebih dari satu orang. Gambar hanya diproses di perangkat ini dan tidak disimpan maupun dikirim. Yang dilaporkan ke guru hanya jenis kejadiannya beserta waktunya.</string>
     <string name="exit_key_title">Kunci keluar</string>
     <string name="exit_key_message">Masukkan kunci keluar dari pengawas untuk menutup aplikasi ujian.</string>
     <string name="exit_key_submit">Keluar</string>
